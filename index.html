@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Controle de Gastos do Cartão</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Fonte simples e limpa -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <!-- Chart.js para o gráfico de pizza -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-card: #020617;
+      --bg-card-soft: #020617;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.1);
+      --danger: #f97373;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+      --radius-lg: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top left, #0b1120, #020617);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.9));
+      border-radius: 24px;
+      padding: 24px 20px 28px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      backdrop-filter: blur(16px);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      gap: 16px;
+    }
+
+    .title-area {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 0.68rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .family-share {
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-radius: 999px;
+      border: 1px dashed rgba(148, 163, 184, 0.5);
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .family-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.2);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      body {
+        padding: 12px;
+      }
+      .app {
+        padding: 16px 14px 20px;
+      }
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 1), rgba(2, 6, 23, 0.95));
+      border-radius: var(--radius-lg);
+      padding: 16px 16px 18px;
+      border: 1px solid rgba(31, 41, 55, 0.85);
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(15, 23, 42, 1);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .card-subtitle {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .form-grid-1 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 10px;
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      padding: 8px 9px;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: rgba(148, 163, 184, 0.6);
+      font-size: 0.78rem;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 50px;
+      max-height: 110px;
+    }
+
+    button {
+      border: none;
+      outline: none;
+      cursor: pointer;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: radial-gradient(circle at top left, #0ea5e9, #0f766e);
+      color: white;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow:
+        0 10px 28px rgba(34, 197, 235, 0.45),
+        0 0 0 1px rgba(8, 47, 73, 0.7);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-0.5px);
+      filter: brightness(1.05);
+      box-shadow:
+        0 16px 36px rgba(34, 197, 235, 0.6),
+        0 0 0 1px rgba(8, 47, 73, 0.9);
+    }
+
+    button:active {
+      transform: translateY(0.5px) scale(0.99);
+      box-shadow:
+        0 8px 18px rgba(34, 197, 235, 0.35),
+        0 0 0 1px rgba(8, 47, 73, 0.9);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      color: var(--muted);
+      padding: 7px 10px;
+      font-size: 0.75rem;
+      text-transform: none;
+      letter-spacing: 0;
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(248, 250, 252, 0.8);
+      color: #e5e7eb;
+      background: rgba(15, 23, 42, 0.8);
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 1);
+    }
+
+    .limit-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .limit-row input {
+      max-width: 140px;
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .summary-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.95));
+      border-radius: 16px;
+      padding: 10px 10px 11px;
+      border: 1px solid rgba(31, 41, 55, 0.95);
+    }
+
+    .summary-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .summary-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .summary-extra {
+      font-size: 0.74rem;
+      margin-top: 3px;
+      color: var(--muted);
+    }
+
+    .summary-alert {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 1);
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-inner {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #22c55e, #eab308, #f97316, #ef4444);
+      transform-origin: left;
+    }
+
+    .chart-container {
+      width: 100%;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 4px 0;
+    }
+
+    .chart-empty {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      padding: 4px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: var(--muted);
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.3);
+    }
+
+    .transactions {
+      margin-top: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .transactions-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .transactions-table thead {
+      position: sticky;
+      top: 0;
+      background: #020617;
+      z-index: 1;
+    }
+
+    .transactions-table th,
+    .transactions-table td {
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.8);
+      text-align: left;
+    }
+
+    .transactions-table th {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .transactions-table td.description {
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .transactions-table td.amount {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .transactions-table tbody tr:hover {
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .chips-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+
+    .chips-row .hint {
+      font-size: 0.7rem;
+    }
+
+    .danger-text {
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-area">
+        <div class="title">
+          Controle de Gastos 💳
+          <span class="pill">Painel pessoal & família</span>
+        </div>
+        <p class="subtitle">
+          Registre aqui tudo o que passar no cartão e acompanhe em tempo real o quanto ainda falta para bater o limite.
+        </p>
+      </div>
+      <div class="family-share">
+        <span class="family-dot"></span>
+        Compartilhado com a família — todos podem acompanhar os gastos
+      </div>
+    </header>
+
+    <main>
+      <!-- LADO ESQUERDO: FORMULÁRIO -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Nova despesa</div>
+            <div class="card-subtitle">Adicione cada compra do cartão com valor e descrição.</div>
+          </div>
+          <button id="clearAllBtn" class="btn-secondary" type="button">Limpar tudo</button>
+        </div>
+
+        <form id="expenseForm">
+          <div class="form-grid">
+            <div>
+              <label for="dateInput">Data</label>
+              <input type="date" id="dateInput" required />
+            </div>
+            <div>
+              <label for="amountInput">Valor (R$)</label>
+              <input type="text" id="amountInput" placeholder="Ex: 120,50" required />
+            </div>
+          </div>
+
+          <div class="form-grid-1">
+            <div>
+              <label for="descriptionInput">Descrição do gasto</label>
+              <input
+                type="text"
+                id="descriptionInput"
+                placeholder="Ex: Mercado, iFood, Uber, Cinema..." required
+              />
+            </div>
+          </div>
+
+          <div class="form-grid-1">
+            <div>
+              <label for="categoryInput">Categoria (opcional)</label>
+              <input
+                type="text"
+                id="categoryInput"
+                placeholder="Ex: Alimentação, Transporte, Lazer..."
+              />
+            </div>
+          </div>
+
+          <div class="chips-row">
+            <span class="hint">Dica: registre tudo assim que usar o cartão 😉</span>
+            <button type="submit">
+              + Adicionar despesa
+            </button>
+          </div>
+        </form>
+
+        <hr style="border-color: rgba(31,41,55,0.8); margin: 10px 0 12px;" />
+
+        <div class="card-header" style="margin-bottom: 10px;">
+          <div>
+            <div class="card-title">Limite do cartão</div>
+            <div class="card-subtitle">Defina o limite que você quer respeitar (ex: limite mensal).</div>
+          </div>
+        </div>
+
+        <div class="limit-row">
+          <div>
+            <label for="limitInput">Limite desejado (R$)</label>
+            <input type="text" id="limitInput" placeholder="Ex: 1500,00" />
+          </div>
+          <div style="margin-top: 18px;">
+            <button id="saveLimitBtn" type="button" style="padding-inline: 10px;">Salvar limite</button>
+          </div>
+        </div>
+        <p class="hint">
+          Esse limite é só para controle aqui no painel (não altera o limite do banco).
+        </p>
+      </section>
+
+      <!-- LADO DIREITO: RESUMO / GRÁFICO / LISTA -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Resumo do período</div>
+            <div class="card-subtitle">Visão geral dos gastos registrados neste painel.</div>
+          </div>
+          <div class="badge">
+            <span class="badge-dot"></span>
+            Atualiza automaticamente a cada registro
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">Total gasto</div>
+            <div id="totalSpent" class="summary-value">R$ 0,00</div>
+            <div id="totalCount" class="summary-extra">0 lançamentos</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">Limite definido</div>
+            <div id="limitValue" class="summary-value">R$ 0,00</div>
+            <div id="limitStatus" class="summary-extra">Nenhum limite cadastrado</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-label">Saldo até o limite</div>
+            <div id="remainingValue" class="summary-value">R$ 0,00</div>
+            <div id="remainingStatus" class="summary-extra">—</div>
+          </div>
+        </div>
+
+        <div class="progress-bar">
+          <div id="progressInner" class="progress-inner" style="width: 0%;"></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 12px; margin-top: 12px;">
+          <!-- Gráfico -->
+          <div class="card" style="padding: 12px 12px 10px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <div class="card-title">Gráfico de pizza</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="expenseChart"></canvas>
+              <div id="chartEmpty" class="chart-empty" style="display: none;">
+                Nenhuma despesa cadastrada ainda.<br />Adicione um gasto para ver o gráfico.
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista de transações -->
+          <div class="card" style="padding: 12px 10px 10px;">
+            <div class="card-header" style="margin-bottom: 4px;">
+              <div class="card-title">Lista de gastos</div>
+            </div>
+            <div class="transactions" id="transactionsContainer">
+              <table class="transactions-table">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Descrição</th>
+                    <th>Categoria</th>
+                    <th style="text-align: right;">Valor</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionsBody">
+                  <!-- linhas criadas via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ----- ESTADO E STORAGE -----
+    const STORAGE_KEY = "controle-gastos-cartao-v1";
+
+    const state = {
+      limit: 0,
+      expenses: []
+    };
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.limit === "number") state.limit = parsed.limit;
+        if (Array.isArray(parsed.expenses)) state.expenses = parsed.expenses;
+      } catch (e) {
+        console.error("Erro ao carregar estado", e);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // ----- FORMATADORES -----
+    function parseCurrency(str) {
+      if (!str) return 0;
+      // tira espaços
+      str = String(str).trim();
+      // troca vírgula por ponto
+      str = str.replace(/\./g, "").replace(",", ".");
+      const n = parseFloat(str);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function formatCurrency(n) {
+      return n.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return "-";
+      const parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      const [y, m, d] = parts;
+      return `${d}/${m}`;
+    }
+
+    // ----- ELEMENTOS -----
+    const expenseForm = document.getElementById("expenseForm");
+    const dateInput = document.getElementById("dateInput");
+    const amountInput = document.getElementById("amountInput");
+    const descriptionInput = document.getElementById("descriptionInput");
+    const categoryInput = document.getElementById("categoryInput");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    const limitInput = document.getElementById("limitInput");
+    const saveLimitBtn = document.getElementById("saveLimitBtn");
+
+    const totalSpentEl = document.getElementById("totalSpent");
+    const totalCountEl = document.getElementById("totalCount");
+    const limitValueEl = document.getElementById("limitValue");
+    const limitStatusEl = document.getElementById("limitStatus");
+    const remainingValueEl = document.getElementById("remainingValue");
+    const remainingStatusEl = document.getElementById("remainingStatus");
+    const progressInnerEl = document.getElementById("progressInner");
+
+    const chartEmptyEl = document.getElementById("chartEmpty");
+    const transactionsBodyEl = document.getElementById("transactionsBody");
+
+    let chartInstance = null;
+
+    // ----- RENDERIZAÇÃO -----
+    function renderSummary() {
+      const total = state.expenses.reduce((sum, e) => sum + e.amount, 0);
+      totalSpentEl.textContent = formatCurrency(total);
+      totalCountEl.textContent =
+        state.expenses.length === 1
+          ? "1 lançamento"
+          : `${state.expenses.length} lançamentos`;
+
+      limitValueEl.textContent = formatCurrency(state.limit || 0);
+
+      if (!state.limit || state.limit <= 0) {
+        limitStatusEl.textContent = "Nenhum limite cadastrado";
+        remainingValueEl.textContent = formatCurrency(0);
+        remainingStatusEl.textContent = "Defina um limite para acompanhar o saldo.";
+        progressInnerEl.style.width = "0%";
+        return;
+      }
+
+      const remaining = state.limit - total;
+      remainingValueEl.textContent = formatCurrency(Math.max(remaining, 0));
+
+      const percent = Math.min((total / state.limit) * 100, 130);
+      progressInnerEl.style.width = percent + "%";
+
+      if (remaining > 0) {
+        remainingStatusEl.innerHTML =
+          `Ainda faltam <strong>${formatCurrency(remaining)}</strong> para bater o limite.`;
+        remainingStatusEl.classList.remove("danger-text");
+        limitStatusEl.textContent = `Usado: ${percent.toFixed(1)}% do limite.`;
+      } else if (remaining === 0) {
+        remainingStatusEl.innerHTML = `<strong>Você chegou exatamente no limite.</strong>`;
+        remainingStatusEl.classList.add("danger-text");
+        limitStatusEl.textContent = `Limite totalmente utilizado (100%).`;
+      } else {
+        remainingStatusEl.innerHTML =
+          `<span class="danger-text"><strong>Você estourou o limite em ${formatCurrency(Math.abs(remaining))}.</strong></span>`;
+        remainingStatusEl.classList.add("danger-text");
+        limitStatusEl.textContent = `Acima do limite: ${(total / state.limit * 100).toFixed(1)}%.`;
+      }
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById("expenseChart").getContext("2d");
+
+      if (!state.expenses.length) {
+        if (chartInstance) {
+          chartInstance.destroy();
+          chartInstance = null;
+        }
+        document.getElementById("expenseChart").style.display = "none";
+        chartEmptyEl.style.display = "block";
+        return;
+      }
+
+      // Cada despesa vira uma "fatia" com a descrição
+      const labels = state.expenses.map(e =>
+        e.description && e.description.trim()
+          ? e.description.trim()
+          : e.category || "Sem descrição"
+      );
+      const data = state.expenses.map(e => e.amount);
+
+      // gera cores suaves automaticamente
+      const backgroundColors = labels.map((_, i) => {
+        const hue = (i * 37) % 360;
+        return `hsl(${hue}, 70%, 55%)`;
+      });
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      document.getElementById("expenseChart").style.display = "block";
+      chartEmptyEl.style.display = "none";
+
+      chartInstance = new Chart(ctx, {
+        type: "pie",
+        data: {
+          labels,
+          datasets: [
+            {
+              data,
+              backgroundColor: backgroundColors,
+              borderColor: "#020617",
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label(context) {
+                  const label = context.label || "";
+                  const value = context.raw || 0;
+                  return `${label}: ${formatCurrency(value)}`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTransactions() {
+      transactionsBodyEl.innerHTML = "";
+
+      if (!state.expenses.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.textContent = "Nenhum gasto cadastrado ainda.";
+        td.style.fontSize = "0.8rem";
+        td.style.color = "#9ca3af";
+        td.style.textAlign = "center";
+        td.style.padding = "10px 0";
+        tr.appendChild(td);
+        transactionsBodyEl.appendChild(tr);
+        return;
+      }
+
+      // Ordena da mais recente para a mais antiga
+      const sorted = [...state.expenses].sort((a, b) => {
+        if (a.date === b.date) return b.createdAt - a.createdAt;
+        return (b.date || "").localeCompare(a.date || "");
+      });
+
+      for (const exp of sorted) {
+        const tr = document.createElement("tr");
+
+        const tdDate = document.createElement("td");
+        tdDate.textContent = formatDate(exp.date);
+
+        const tdDesc = document.createElement("td");
+        tdDesc.className = "description";
+        tdDesc.textContent = exp.description || "-";
+
+        const tdCat = document.createElement("td");
+        if (exp.category) {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = exp.category;
+          tdCat.appendChild(span);
+        } else {
+          tdCat.textContent = "-";
+        }
+
+        const tdAmount = document.createElement("td");
+        tdAmount.className = "amount";
+        tdAmount.textContent = formatCurrency(exp.amount);
+
+        tr.appendChild(tdDate);
+        tr.appendChild(tdDesc);
+        tr.appendChild(tdCat);
+        tr.appendChild(tdAmount);
+
+        transactionsBodyEl.appendChild(tr);
+      }
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderChart();
+      renderTransactions();
+      // atualiza input do limite
+      if (state.limit) {
+        limitInput.value = state.limit.toFixed(2).replace(".", ",");
+      }
+    }
+
+    // ----- HANDLERS -----
+    expenseForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const date = dateInput.value || new Date().toISOString().slice(0, 10);
+      const amount = parseCurrency(amountInput.value);
+      const description = descriptionInput.value.trim();
+      const category = categoryInput.value.trim();
+
+      if (!amount || amount <= 0 || !description) {
+        alert("Preencha o valor (maior que zero) e a descrição.");
+        return;
+      }
+
+      state.expenses.push({
+        id: Date.now(),
+        date,
+        amount,
+        description,
+        category: category || "",
+        createdAt: Date.now()
+      });
+
+      saveState();
+      renderAll();
+
+      // limpa campos
+      amountInput.value = "";
+      descriptionInput.value = "";
+      // mantém a categoria se quiser reaproveitar
+    });
+
+    saveLimitBtn.addEventListener("click", () => {
+      const value = parseCurrency(limitInput.value);
+      if (!value || value <= 0) {
+        alert("Digite um valor de limite maior que zero.");
+        return;
+      }
+      state.limit = value;
+      saveState();
+      renderAll();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (!confirm("Tem certeza que deseja apagar TODOS os gastos e o limite deste painel?")) {
+        return;
+      }
+      state.expenses = [];
+      state.limit = 0;
+      saveState();
+      // limpa campos
+      limitInput.value = "";
+      renderAll();
+    });
+
+    // ----- INICIALIZAÇÃO -----
+    (function init() {
+      // sugere data de hoje
+      dateInput.value = new Date().toISOString().slice(0, 10);
+      loadState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
